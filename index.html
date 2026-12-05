@@ -570,7 +570,7 @@
             </button>
           </div>
           <div id="detected-provider-readout" class="mt-1.5 text-[11px] text-cyan-300/90">
-            Detected: Auto-detect on connect/send
+            Detected: Auto-probe on Connect / Test / Send
           </div>
         </div>
 
@@ -820,6 +820,7 @@
       attachment: null,
       apiConnected: false,
       resolvedProviderId: 'openai',
+      resolvedModelName: '',
       settings: {
         voiceURI: 'auto',
         autoSpeak: true,
@@ -1585,7 +1586,7 @@
     }
 
     // =========================================================================
-    // 8. ZERO-OPTION AUTO-DETECT MULTI-PROVIDER AI ENGINE
+    // 8. FULL AUTO-DETECT & MULTI-PROVIDER PROBE ENGINE
     // =========================================================================
     function sanitizeApiKey(raw) {
       return String(raw || '').replace(/[\s\u200B-\u200D\uFEFF"']/g, '').trim();
@@ -1603,7 +1604,7 @@
       }
     }
 
-    function autoDetectProviderId(apiKey) {
+    function prefixHintProviderId(apiKey) {
       const k = sanitizeApiKey(apiKey);
       if (!k) return 'openai';
       if (k.startsWith('AIza') || k.startsWith('AQ.')) return 'gemini';
@@ -1617,10 +1618,25 @@
       return 'openai';
     }
 
-    function getAutoCandidateProviders(apiKey) {
-      const primary = autoDetectProviderId(apiKey);
-      const order = [primary, 'openai', 'gemini', 'openrouter', 'groq', 'anthropic', 'deepseek', 'grok', 'mistral', 'perplexity', 'together', 'cerebras'];
-      return [...new Set(order)].filter(id => AI_PROVIDERS[id]);
+    function getAutoProbeOrder(apiKey) {
+      const hint = prefixHintProviderId(apiKey);
+      const locked = state.apiConnected && AI_PROVIDERS[state.resolvedProviderId] ? state.resolvedProviderId : null;
+      const baseList = [
+        locked,
+        hint,
+        'gemini',
+        'openai',
+        'openrouter',
+        'groq',
+        'anthropic',
+        'deepseek',
+        'grok',
+        'mistral',
+        'perplexity',
+        'together',
+        'cerebras'
+      ];
+      return [...new Set(baseList.filter(id => id && AI_PROVIDERS[id]))];
     }
 
     function loadSavedApiMeta() {
@@ -1631,7 +1647,10 @@
         }
         if (typeof meta.apiKey === 'string' && meta.apiKey.trim()) {
           MASTER_API_CONFIG.apiKey = sanitizeApiKey(meta.apiKey);
-          state.resolvedProviderId = autoDetectProviderId(MASTER_API_CONFIG.apiKey);
+          state.resolvedProviderId = meta.resolvedProviderId && AI_PROVIDERS[meta.resolvedProviderId]
+            ? meta.resolvedProviderId
+            : prefixHintProviderId(MASTER_API_CONFIG.apiKey);
+          state.resolvedModelName = meta.resolvedModelName || AI_PROVIDERS[state.resolvedProviderId].models[0];
           state.apiConnected = true;
         }
       } catch (e) {}
@@ -1641,7 +1660,9 @@
       try {
         sessionStorage.setItem(KEYS.API_META, JSON.stringify({
           proxyUrl: MASTER_API_CONFIG.proxyUrl,
-          apiKey: MASTER_API_CONFIG.apiKey
+          apiKey: MASTER_API_CONFIG.apiKey,
+          resolvedProviderId: state.resolvedProviderId,
+          resolvedModelName: state.resolvedModelName
         }));
       } catch (e) {}
     }
@@ -1650,12 +1671,12 @@
       const rawKey = sanitizeApiKey(document.getElementById('input-ai-key').value);
       const readout = document.getElementById('detected-provider-readout');
       if (!rawKey) {
-        readout.textContent = 'Detected: Auto-detect on connect/send';
+        readout.textContent = 'Detected: Auto-probe on Connect / Test / Send';
         return;
       }
-      const detId = autoDetectProviderId(rawKey);
-      const prov = AI_PROVIDERS[detId];
-      readout.textContent = `Auto-Detected: ${prov.name} (${prov.models[0]})`;
+      const hintId = prefixHintProviderId(rawKey);
+      const prov = AI_PROVIDERS[hintId];
+      readout.textContent = `Likely match: ${prov.name} (will auto-verify across providers)`;
     }
 
     function syncApiStatusUI() {
@@ -1663,21 +1684,24 @@
       const connected = Boolean(state.apiConnected && hasKey);
       const proxyActive = Boolean(sanitizeProxyUrl(MASTER_API_CONFIG.proxyUrl));
       const prov = AI_PROVIDERS[state.resolvedProviderId] || AI_PROVIDERS.openai;
+      const modelLabel = state.resolvedModelName || prov.models[0];
 
       const headerPill = document.getElementById('header-api-pill');
       const statusDot = document.getElementById('api-status-dot');
       const modalDot = document.getElementById('api-modal-dot');
       const modalText = document.getElementById('api-modal-status-text');
       const routeBadge = document.getElementById('api-modal-route-badge');
+      const readout = document.getElementById('detected-provider-readout');
 
       if (connected) {
         if (headerPill) {
-          headerPill.textContent = `Auto • ${prov.name}`;
+          headerPill.textContent = `${prov.name}`;
           headerPill.className = 'text-[10px] px-2 py-0.2 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-medium cursor-pointer hover:bg-emerald-500/25 transition';
         }
         if (statusDot) statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 absolute top-1.5 right-1.5';
         if (modalDot) modalDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
-        if (modalText) modalText.textContent = `Auto-Connected: ${prov.name}`;
+        if (modalText) modalText.textContent = `Detected: ${prov.name} (${modelLabel})`;
+        if (readout) readout.textContent = `Verified Provider: ${prov.name} • Model: ${modelLabel}`;
       } else {
         if (headerPill) {
           headerPill.textContent = 'Auto-API: Ready';
@@ -1725,7 +1749,10 @@
       inp.value = '';
       inp.type = 'text';
       document.getElementById('btn-toggle-api-key').textContent = 'Hide';
+      state.apiConnected = false;
+      state.resolvedModelName = '';
       onAutoKeyInput();
+      syncApiStatusUI();
       inp.focus();
     }
 
@@ -1745,15 +1772,16 @@
     function readAutoApiForm() {
       const apiKey = sanitizeApiKey(document.getElementById('input-ai-key').value);
       const proxyUrl = sanitizeProxyUrl(document.getElementById('input-proxy-url').value);
+      if (apiKey !== MASTER_API_CONFIG.apiKey) {
+        state.resolvedProviderId = prefixHintProviderId(apiKey);
+        state.resolvedModelName = '';
+      }
       MASTER_API_CONFIG.apiKey = apiKey;
       MASTER_API_CONFIG.proxyUrl = proxyUrl;
-      if (apiKey) {
-        state.resolvedProviderId = autoDetectProviderId(apiKey);
-      }
       return { apiKey, proxyUrl };
     }
 
-    function connectApiSettings() {
+    async function connectApiSettings() {
       playTone('tap');
       const { apiKey } = readAutoApiForm();
       if (!apiKey) {
@@ -1762,18 +1790,43 @@
         showApiModalFeedback('Please paste an API Key first.', 'error');
         return;
       }
-      state.apiConnected = true;
-      saveApiSessionMeta();
-      syncApiStatusUI();
-      document.getElementById('api-banner').classList.add('hidden');
-      const prov = AI_PROVIDERS[state.resolvedProviderId] || AI_PROVIDERS.openai;
-      showApiModalFeedback(`Auto-connected to ${prov.name} (${prov.models[0]}).`, 'ok');
+
+      const btn = document.getElementById('btn-connect-api');
+      btn.disabled = true;
+      btn.textContent = 'Detecting...';
+      showApiModalFeedback('Auto-detecting provider for this API key...', 'info');
+
+      try {
+        const reply = await executeAutoProviderCompletion(
+          [{ role: 'user', text: 'Reply with OK only.' }],
+          null,
+          'Reply concisely with OK.',
+          null
+        );
+        if (!reply || !reply.trim()) {
+          throw new Error('Empty response received.');
+        }
+        state.apiConnected = true;
+        saveApiSessionMeta();
+        syncApiStatusUI();
+        document.getElementById('api-banner').classList.add('hidden');
+        const prov = AI_PROVIDERS[state.resolvedProviderId] || AI_PROVIDERS.openai;
+        showApiModalFeedback(`Auto-connected: ${prov.name} (${state.resolvedModelName || prov.models[0]}).`, 'ok');
+      } catch (err) {
+        state.apiConnected = false;
+        syncApiStatusUI();
+        showApiModalFeedback(formatFriendlyApiError(err), 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Connect API';
+      }
     }
 
     function disconnectApiSettings(silent = false) {
       if (!silent) playTone('tap');
       MASTER_API_CONFIG.apiKey = '';
       state.apiConnected = false;
+      state.resolvedModelName = '';
       try { sessionStorage.removeItem(KEYS.API_META); } catch (e) {}
       const keyInp = document.getElementById('input-ai-key');
       if (keyInp) keyInp.value = '';
@@ -1795,7 +1848,7 @@
       const testBtn = document.getElementById('btn-test-api');
       testBtn.disabled = true;
       testBtn.textContent = 'Testing...';
-      showApiModalFeedback('Auto-detecting and testing API connection...', 'info');
+      showApiModalFeedback('Auto-detecting & testing across providers...', 'info');
 
       try {
         const reply = await executeAutoProviderCompletion(
@@ -1811,7 +1864,7 @@
         saveApiSessionMeta();
         syncApiStatusUI();
         const prov = AI_PROVIDERS[state.resolvedProviderId] || AI_PROVIDERS.openai;
-        showApiModalFeedback(`Connected via ${prov.name} (${prov.models[0]}).`, 'ok');
+        showApiModalFeedback(`Connected & verified: ${prov.name} (${state.resolvedModelName || prov.models[0]}).`, 'ok');
       } catch (err) {
         state.apiConnected = false;
         syncApiStatusUI();
@@ -1825,9 +1878,9 @@
     function formatFriendlyApiError(err) {
       const msg = String(err?.message || 'Request failed.');
       if (/failed to fetch|networkerror|load failed/i.test(msg)) {
-        return `Network/CORS error reaching provider. Add a Cloudflare Worker Proxy URL if browser CORS blocks direct requests.`;
+        return `Could not reach provider (possible network or browser CORS block). Set a Cloudflare Worker Proxy URL if needed.`;
       }
-      return `API error: ${msg}`;
+      return `Could not auto-detect valid provider: ${msg}`;
     }
 
     function buildProxyFetchTarget(targetUrl, providerId, apiKey) {
@@ -1900,7 +1953,8 @@
       const contentType = (res.headers.get('content-type') || '').toLowerCase();
       if (!onChunk || !res.body || contentType.includes('application/json')) {
         const data = await res.json();
-        const content = data?.choices?.[0]?.message?.content;
+        const choice = data?.choices?.[0];
+        const content = choice?.message?.content;
         if (typeof content === 'string') {
           if (onChunk && content) onChunk(content);
           return content.trim();
@@ -2141,43 +2195,52 @@
         throw new Error('No API key provided.');
       }
 
-      const candidateIds = getAutoCandidateProviders(apiKey);
+      const probeOrder = getAutoProbeOrder(apiKey);
       let lastError = null;
 
-      for (let i = 0; i < candidateIds.length; i++) {
-        const provId = candidateIds[i];
+      for (const provId of probeOrder) {
         const prov = AI_PROVIDERS[provId];
-        const modelsToTry = prov.models;
+        const modelsToTry = state.resolvedModelName && state.resolvedProviderId === provId
+          ? [state.resolvedModelName, ...prov.models.filter(m => m !== state.resolvedModelName)]
+          : prov.models;
 
-        for (let mIdx = 0; mIdx < modelsToTry.length; mIdx++) {
-          const model = modelsToTry[mIdx];
+        for (const model of modelsToTry) {
+          let partialEmitted = false;
+          const guardedChunk = onChunk
+            ? (piece) => {
+                partialEmitted = true;
+                onChunk(piece);
+              }
+            : null;
+
           try {
             let out = '';
             if (prov.format === 'gemini') {
-              out = await callGeminiAdapter(provId, prov, model, apiKey, historySlice, att, systemPrompt, onChunk);
+              out = await callGeminiAdapter(provId, prov, model, apiKey, historySlice, att, systemPrompt, guardedChunk);
             } else if (prov.format === 'anthropic') {
-              out = await callAnthropicAdapter(provId, prov, model, apiKey, historySlice, att, systemPrompt, onChunk);
+              out = await callAnthropicAdapter(provId, prov, model, apiKey, historySlice, att, systemPrompt, guardedChunk);
             } else {
-              out = await callOpenAIFormatAdapter(provId, prov, model, apiKey, historySlice, att, systemPrompt, onChunk);
+              out = await callOpenAIFormatAdapter(provId, prov, model, apiKey, historySlice, att, systemPrompt, guardedChunk);
             }
+
             if (out) {
               state.resolvedProviderId = provId;
+              state.resolvedModelName = model;
               state.apiConnected = true;
+              saveApiSessionMeta();
               syncApiStatusUI();
               return out;
             }
           } catch (err) {
             lastError = err;
-            const status = err?.status || 0;
-            // Auth errors (401/403) should not waste time across unrelated providers unless auto-trying prefix
-            if ((status === 401 || status === 403) && i === 0) {
+            if (partialEmitted) {
               throw err;
             }
           }
         }
       }
 
-      throw lastError || new Error('Could not connect with any supported provider using this key.');
+      throw lastError || new Error('Could not auto-detect a working provider for this key.');
     }
 
     function showBanner(text, showRetry = false) {
@@ -2251,7 +2314,7 @@
       const apiKey = sanitizeApiKey(MASTER_API_CONFIG.apiKey);
       if (!apiKey) {
         openApiSettings();
-        showApiModalFeedback('Paste your API Key to auto-connect and chat.', 'info');
+        showApiModalFeedback('Paste your API Key to auto-detect and chat.', 'info');
         return;
       }
 
