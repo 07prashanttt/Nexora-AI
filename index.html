@@ -320,18 +320,26 @@
       </button>
 
       <div class="flex flex-col items-center">
-        <span id="header-chat-title" class="text-[14px] font-medium text-slate-100 tracking-wide truncate max-w-[180px] sm:max-w-[260px]">New Chat</span>
+        <span id="header-chat-title" class="text-[14px] font-medium text-slate-100 tracking-wide truncate max-w-[165px] sm:max-w-[240px]">New Chat</span>
         <div class="flex items-center gap-1.5 mt-0.5">
           <span id="header-mode-pill" class="text-[10px] px-2 py-0.2 rounded-full bg-blue-500/15 border border-blue-400/25 text-blue-300 font-medium">
             Guest Mode
           </span>
-          <span class="text-[10px] px-2 py-0.2 rounded-full bg-cyan-500/15 border border-cyan-400/25 text-cyan-300 font-medium">
-            NEXORA AI
+          <span id="header-api-pill" onclick="openApiSettings()" title="Configure AI Provider"
+            class="text-[10px] px-2 py-0.2 rounded-full bg-cyan-500/15 border border-cyan-400/25 text-cyan-300 font-medium cursor-pointer hover:bg-cyan-500/25 transition">
+            API: Disconnected
           </span>
         </div>
       </div>
 
-      <div class="flex items-center gap-2">
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="btn-api-settings" type="button" onclick="openApiSettings()" title="API Settings"
+          class="w-10 h-10 rounded-full bg-cyan-500/10 hover:bg-cyan-500/20 border border-cyan-400/25 flex items-center justify-center text-cyan-300 transition active:scale-95 cursor-pointer relative">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"></path>
+          </svg>
+          <span id="api-status-dot" class="w-2 h-2 rounded-full bg-slate-500 absolute top-1.5 right-1.5"></span>
+        </button>
         <button type="button" onclick="startNewChat()" title="New Chat"
           class="w-10 h-10 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] flex items-center justify-center text-slate-200 transition active:scale-95 cursor-pointer">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
@@ -382,7 +390,7 @@
 
     <!-- WELCOME HERO TEXT -->
     <section id="welcome-hero-block" class="w-full max-w-3xl mx-auto px-6 pt-1 pb-2 flex-1 min-h-0 flex flex-col justify-end z-10 overflow-hidden">
-      <div class="mb-1.5 flex items-center gap-2">
+      <div class="mb-1.5 flex items-center gap-2 flex-wrap">
         <span id="greeting-user-line" class="text-sm text-slate-400 font-normal">Hello, Guest!</span>
         <span id="ai-live-pill" class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-400/25 text-cyan-300">
           Ready • Tap mic or type
@@ -519,7 +527,115 @@
     </aside>
   </main>
 
-  <!-- 4. SETTINGS MODAL (NO API SECTION FOR ANYONE) -->
+  <!-- 4A. AI API SETTINGS MODAL -->
+  <div id="modal-api-settings" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4" style="touch-action: none;">
+    <div class="w-full max-w-md rounded-3xl bg-[#0a1229] border border-cyan-500/30 p-5 sm:p-6 text-slate-100 shadow-2xl max-h-[90dvh] isolated-scroll-y">
+      <div class="flex items-center justify-between pb-3 border-b border-white/10">
+        <div>
+          <h3 class="font-orbitron text-sm font-bold tracking-wider text-cyan-300">AI API SETTINGS</h3>
+          <p class="text-[11px] text-slate-400 mt-0.5">Per-session key • Proxy-ready for Cloudflare Worker</p>
+        </div>
+        <button type="button" onclick="closeModal('modal-api-settings')" class="text-slate-400 hover:text-white p-1 cursor-pointer">✕</button>
+      </div>
+
+      <!-- Current Connection Status -->
+      <div id="api-conn-status-box" class="mt-3.5 px-3.5 py-2.5 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-between gap-2 text-xs">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="api-modal-dot" class="w-2.5 h-2.5 rounded-full bg-slate-500 shrink-0"></span>
+          <span id="api-modal-status-text" class="text-slate-300 truncate">Status: Disconnected</span>
+        </div>
+        <span id="api-modal-route-badge" class="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 shrink-0">Direct</span>
+      </div>
+
+      <div id="api-modal-feedback" class="hidden mt-3 px-3 py-2 rounded-xl text-xs leading-relaxed border"></div>
+
+      <div class="mt-4 space-y-3.5 text-xs">
+        <!-- Provider Selection Dropdown -->
+        <div>
+          <label class="block font-medium text-slate-300 mb-1">AI Provider</label>
+          <select id="select-ai-provider" onchange="onProviderChanged()"
+            class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-[16px] leading-normal text-white focus:outline-none focus:border-cyan-400/50">
+            <option value="openai">OpenAI</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="anthropic">Anthropic Claude</option>
+            <option value="deepseek">DeepSeek</option>
+            <option value="groq">Groq</option>
+            <option value="mistral">Mistral</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="perplexity">Perplexity</option>
+            <option value="together">Together AI</option>
+            <option value="cerebras">Cerebras</option>
+          </select>
+        </div>
+
+        <!-- Model Selection -->
+        <div>
+          <label class="block font-medium text-slate-300 mb-1">Model</label>
+          <select id="select-ai-model" onchange="onModelSelectionChanged()"
+            class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-[16px] leading-normal text-white focus:outline-none focus:border-cyan-400/50">
+          </select>
+          <input id="input-custom-model" type="text" placeholder="Enter custom model ID (e.g. gpt-4o-mini)"
+            class="hidden mt-2 w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-[16px] leading-normal text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400/50" />
+        </div>
+
+        <!-- API Key Input + Show/Hide -->
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label class="font-medium text-slate-300">API Key</label>
+            <button id="btn-change-api" type="button" onclick="focusChangeApiKey()"
+              class="text-[11px] text-cyan-300 hover:text-cyan-200 underline cursor-pointer">
+              Change API
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="input-ai-key" type="password" autocomplete="off" spellcheck="false"
+              placeholder="Paste your provider API key..."
+              class="flex-1 min-w-0 px-3 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-[16px] leading-normal text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400/50" />
+            <button type="button" onclick="toggleApiKeyVisibility()" id="btn-toggle-api-key"
+              class="px-3 py-2.5 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/15 text-slate-200 text-xs font-medium shrink-0 cursor-pointer">
+              Show
+            </button>
+          </div>
+          <p class="mt-1 text-[10px] text-slate-400">
+            Stored only in memory for this active session; cleared on page reload or Disconnect.
+          </p>
+        </div>
+
+        <!-- Optional Cloudflare Worker Proxy URL -->
+        <div>
+          <label class="block font-medium text-slate-300 mb-1">Cloudflare Worker Proxy URL <span class="text-slate-500 font-normal">(Optional)</span></label>
+          <input id="input-proxy-url" type="url" autocomplete="off"
+            placeholder="https://nexora-proxy.<subdomain>.workers.dev"
+            class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-[16px] leading-normal text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400/50" />
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="pt-1 grid grid-cols-2 gap-2.5">
+          <button id="btn-connect-api" type="button" onclick="connectApiSettings()"
+            class="py-2.5 px-3 rounded-xl bg-cyan-500/25 hover:bg-cyan-500/35 border border-cyan-400/45 text-cyan-100 font-semibold text-xs tracking-wide transition cursor-pointer">
+            Connect API
+          </button>
+          <button id="btn-test-api" type="button" onclick="testApiConnection()"
+            class="py-2.5 px-3 rounded-xl bg-blue-600/25 hover:bg-blue-600/35 border border-blue-400/40 text-blue-100 font-semibold text-xs tracking-wide transition cursor-pointer">
+            Test Connection
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between pt-2 border-t border-white/10">
+          <button id="btn-disconnect-api" type="button" onclick="disconnectApiSettings()"
+            class="py-2 px-3.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-500/40 text-rose-200 font-semibold text-xs transition cursor-pointer">
+            Disconnect API
+          </button>
+          <button type="button" onclick="closeModal('modal-api-settings')"
+            class="py-2 px-4 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 text-slate-200 font-medium text-xs transition cursor-pointer">
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4B. SETTINGS MODAL (VOICE & UI SETTINGS) -->
   <div id="modal-settings" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4" style="touch-action: none;">
     <div class="w-full max-w-md rounded-3xl bg-[#0a1229] border border-blue-500/25 p-5 sm:p-6 text-slate-100 shadow-2xl max-h-[88dvh] isolated-scroll-y">
       <div class="flex items-center justify-between pb-3 border-b border-white/10">
@@ -629,13 +745,13 @@
     })();
 
     // =========================================================================
-    // 1. SIRF 1 BAAR YAHAN API KEY DAALO — SABME AUTO CHALEGA
+    // 1. RUNTIME AI API CONFIGURATION (NO HARDCODED API KEYS)
     // =========================================================================
     const MASTER_API_CONFIG = {
-      provider: 'auto',      // 'auto' | 'gemini' | 'openai' | 'grok' | 'groq' | 'openrouter' | 'custom'
-      apiKey: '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', 
-      model: '',             // Optional model name (empty = auto)
-      customBaseUrl: ''      // Optional custom endpoint (if provider === 'custom')
+      provider: 'openai',
+      apiKey: '',
+      model: 'gpt-4o-mini',
+      proxyUrl: ''
     };
 
     const FIREBASE_CONFIG = {
@@ -651,32 +767,70 @@
       SESSION: 'nexora_v2_session',
       CHATS: 'nexora_v2_chats',
       ACTIVE_CHAT: 'nexora_v2_active_chat',
-      SETTINGS: 'nexora_v2_settings'
+      SETTINGS: 'nexora_v2_settings',
+      API_META: 'nexora_v2_api_meta'
     };
 
-    const PROVIDER_PRESETS = {
+    const AI_PROVIDERS = {
+      openai: {
+        name: 'OpenAI',
+        format: 'openai',
+        baseUrl: 'https://api.openai.com/v1',
+        models: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini']
+      },
       gemini: {
+        name: 'Google Gemini',
+        format: 'gemini',
+        baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
         models: ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']
       },
-      openai: {
-        baseUrl: 'https://api.openai.com/v1',
-        models: ['gpt-4o-mini', 'gpt-4.1-mini', 'gpt-4o']
+      anthropic: {
+        name: 'Anthropic Claude',
+        format: 'anthropic',
+        baseUrl: 'https://api.anthropic.com/v1',
+        models: ['claude-sonnet-4-20250514', 'claude-3-5-haiku-20241022', 'claude-3-7-sonnet-20250219']
       },
-      grok: {
-        baseUrl: 'https://api.x.ai/v1',
-        models: ['grok-3-mini', 'grok-3', 'grok-2-latest']
+      deepseek: {
+        name: 'DeepSeek',
+        format: 'openai',
+        baseUrl: 'https://api.deepseek.com/v1',
+        models: ['deepseek-chat', 'deepseek-reasoner']
       },
       groq: {
+        name: 'Groq',
+        format: 'openai',
         baseUrl: 'https://api.groq.com/openai/v1',
         models: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant', 'gemma2-9b-it']
       },
-      openrouter: {
-        baseUrl: 'https://openrouter.ai/api/v1',
-        models: ['openrouter/free', 'openai/gpt-4o-mini', 'google/gemini-2.0-flash-001']
+      mistral: {
+        name: 'Mistral',
+        format: 'openai',
+        baseUrl: 'https://api.mistral.ai/v1',
+        models: ['mistral-small-latest', 'mistral-large-latest', 'open-mistral-nemo']
       },
-      custom: {
-        baseUrl: '',
-        models: ['gpt-4o-mini']
+      openrouter: {
+        name: 'OpenRouter',
+        format: 'openai',
+        baseUrl: 'https://openrouter.ai/api/v1',
+        models: ['openrouter/free', 'openai/gpt-4o-mini', 'google/gemini-2.0-flash-001', 'anthropic/claude-3.5-haiku']
+      },
+      perplexity: {
+        name: 'Perplexity',
+        format: 'openai',
+        baseUrl: 'https://api.perplexity.ai',
+        models: ['sonar', 'sonar-pro', 'sonar-reasoning']
+      },
+      together: {
+        name: 'Together AI',
+        format: 'openai',
+        baseUrl: 'https://api.together.xyz/v1',
+        models: ['meta-llama/Llama-3.3-70B-Instruct-Turbo', 'Qwen/Qwen2.5-72B-Instruct-Turbo', 'mistralai/Mixtral-8x7B-Instruct-v0.1']
+      },
+      cerebras: {
+        name: 'Cerebras',
+        format: 'openai',
+        baseUrl: 'https://api.cerebras.ai/v1',
+        models: ['llama-3.3-70b', 'llama3.1-8b']
       }
     };
 
@@ -689,6 +843,7 @@
       lastPrompt: '',
       lastSpokenText: '',
       attachment: null,
+      apiConnected: false,
       settings: {
         voiceURI: 'auto',
         autoSpeak: true,
@@ -981,10 +1136,12 @@
     // =========================================================================
     window.addEventListener('DOMContentLoaded', () => {
       loadSavedSettings();
+      loadSavedApiMeta();
       loadSavedChats();
       startHeadAnimationLoop();
       setupSpeechVoices();
       setupSpeechRecognition();
+      syncApiStatusUI();
 
       const bar = document.getElementById('splash-bar');
       if (bar) {
@@ -1013,7 +1170,7 @@
     }
 
     // =========================================================================
-    // 5. FIREBASE AUTHENTICATION & GUEST LOGIN
+    // 5. FIREBASE AUTHENTICATION & GUEST LOGIN (UNTOUCHED)
     // =========================================================================
     function showAuthFeedback(htmlText, kind = 'error') {
       const box = document.getElementById('auth-message');
@@ -1200,6 +1357,7 @@
 
     async function logoutUser() {
       stopSpeech();
+      disconnectApiSettings(true);
       if (window.firebase && window.firebase.auth && window.firebase.auth().currentUser) {
         try { await window.firebase.auth().signOut(); } catch (e) {}
       }
@@ -1238,6 +1396,7 @@
         document.getElementById('drawer-logout-btn').classList.remove('hidden');
       }
 
+      syncApiStatusUI();
       renderActiveConversation();
       renderDrawerHistory();
     }
@@ -1450,92 +1609,611 @@
     }
 
     // =========================================================================
-    // 8. SHARED AUTO AI ENGINE (USES MASTER_API_CONFIG FOR EVERYONE)
+    // 8. MULTI-PROVIDER AI ADAPTERS (10 PROVIDERS + CLOUDFLARE PROXY SUPPORT)
     // =========================================================================
     function sanitizeApiKey(raw) {
       return String(raw || '').replace(/[\s\u200B-\u200D\uFEFF"']/g, '').trim();
     }
 
-    function getApiKey() {
-      return sanitizeApiKey(MASTER_API_CONFIG.apiKey);
-    }
-
-    function detectProviderFromKey(key) {
-      const k = sanitizeApiKey(key);
-      if (!k) return 'gemini';
-      if (k.startsWith('AIza') || k.startsWith('AQ.')) return 'gemini';
-      if (k.startsWith('xai-')) return 'grok';
-      if (k.startsWith('gsk_')) return 'groq';
-      if (k.startsWith('sk-or-')) return 'openrouter';
-      if (k.startsWith('sk-')) return 'openai';
-      return 'openai';
-    }
-
-    function resolveEffectiveProvider(key) {
-      if (MASTER_API_CONFIG.provider && MASTER_API_CONFIG.provider !== 'auto') {
-        return MASTER_API_CONFIG.provider;
+    function sanitizeProxyUrl(raw) {
+      const cleaned = String(raw || '').trim().replace(/\/+$/, '');
+      if (!cleaned) return '';
+      try {
+        const u = new URL(cleaned);
+        if (u.protocol !== 'https:' && u.protocol !== 'http:') return '';
+        return u.toString().replace(/\/+$/, '');
+      } catch (e) {
+        return '';
       }
-      return detectProviderFromKey(key);
     }
 
-    function normalizeBaseUrl(url) {
-      return String(url || '').trim().replace(/\/+$/, '');
+    function loadSavedApiMeta() {
+      try {
+        const meta = JSON.parse(sessionStorage.getItem(KEYS.API_META) || '{}');
+        if (meta.provider && AI_PROVIDERS[meta.provider]) {
+          MASTER_API_CONFIG.provider = meta.provider;
+        }
+        if (typeof meta.model === 'string' && meta.model.trim()) {
+          MASTER_API_CONFIG.model = meta.model.trim();
+        }
+        if (typeof meta.proxyUrl === 'string') {
+          MASTER_API_CONFIG.proxyUrl = sanitizeProxyUrl(meta.proxyUrl);
+        }
+        if (typeof meta.apiKey === 'string' && meta.apiKey.trim()) {
+          MASTER_API_CONFIG.apiKey = sanitizeApiKey(meta.apiKey);
+          state.apiConnected = Boolean(MASTER_API_CONFIG.apiKey);
+        }
+      } catch (e) {}
     }
 
-    function getOpenAICompatBaseUrl(provider) {
-      if (provider === 'custom') {
-        const cleaned = normalizeBaseUrl(MASTER_API_CONFIG.customBaseUrl);
-        if (!cleaned) throw new Error('Custom endpoint is not configured.');
-        return cleaned;
+    function saveApiSessionMeta() {
+      try {
+        sessionStorage.setItem(KEYS.API_META, JSON.stringify({
+          provider: MASTER_API_CONFIG.provider,
+          model: MASTER_API_CONFIG.model,
+          proxyUrl: MASTER_API_CONFIG.proxyUrl,
+          apiKey: MASTER_API_CONFIG.apiKey
+        }));
+      } catch (e) {}
+    }
+
+    function getActiveProviderConfig() {
+      const pKey = AI_PROVIDERS[MASTER_API_CONFIG.provider] ? MASTER_API_CONFIG.provider : 'openai';
+      return { id: pKey, ...AI_PROVIDERS[pKey] };
+    }
+
+    function getActiveModelName() {
+      const prov = getActiveProviderConfig();
+      const chosen = String(MASTER_API_CONFIG.model || '').trim();
+      return chosen || prov.models[0];
+    }
+
+    function syncApiStatusUI() {
+      const prov = getActiveProviderConfig();
+      const hasKey = Boolean(sanitizeApiKey(MASTER_API_CONFIG.apiKey));
+      const connected = Boolean(state.apiConnected && hasKey);
+      const proxyActive = Boolean(sanitizeProxyUrl(MASTER_API_CONFIG.proxyUrl));
+
+      const headerPill = document.getElementById('header-api-pill');
+      const statusDot = document.getElementById('api-status-dot');
+      const modalDot = document.getElementById('api-modal-dot');
+      const modalText = document.getElementById('api-modal-status-text');
+      const routeBadge = document.getElementById('api-modal-route-badge');
+
+      if (connected) {
+        if (headerPill) {
+          headerPill.textContent = `${prov.name}`;
+          headerPill.className = 'text-[10px] px-2 py-0.2 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 font-medium cursor-pointer hover:bg-emerald-500/25 transition';
+        }
+        if (statusDot) statusDot.className = 'w-2 h-2 rounded-full bg-emerald-400 absolute top-1.5 right-1.5';
+        if (modalDot) modalDot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0';
+        if (modalText) modalText.textContent = `Connected: ${prov.name} (${getActiveModelName()})`;
+      } else {
+        if (headerPill) {
+          headerPill.textContent = 'API: Disconnected';
+          headerPill.className = 'text-[10px] px-2 py-0.2 rounded-full bg-cyan-500/15 border border-cyan-400/25 text-cyan-300 font-medium cursor-pointer hover:bg-cyan-500/25 transition';
+        }
+        if (statusDot) statusDot.className = 'w-2 h-2 rounded-full bg-rose-400 absolute top-1.5 right-1.5';
+        if (modalDot) modalDot.className = 'w-2.5 h-2.5 rounded-full bg-rose-400 shrink-0';
+        if (modalText) modalText.textContent = 'Status: Disconnected';
       }
-      return PROVIDER_PRESETS[provider]?.baseUrl || 'https://api.openai.com/v1';
-    }
 
-    function getCandidateModels(provider) {
-      const custom = String(MASTER_API_CONFIG.model || '').trim();
-      const defaults = PROVIDER_PRESETS[provider]?.models || ['gpt-4o-mini'];
-      if (custom) {
-        return [custom, ...defaults.filter(m => m !== custom)];
+      if (routeBadge) {
+        routeBadge.textContent = proxyActive ? 'CF Proxy' : 'Direct';
+        routeBadge.className = proxyActive
+          ? 'text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 shrink-0'
+          : 'text-[10px] px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300 shrink-0';
       }
-      return defaults;
     }
 
-    function buildOpenAIMessages(messages, att, systemPrompt) {
-      const out = [{ role: 'system', content: systemPrompt }];
-      messages.forEach((m, idx) => {
-        const isLastUser = idx === messages.length - 1 && m.role === 'user';
-        if (isLastUser && att && att.isImage && typeof att.data === 'string' && att.data.startsWith('data:image/')) {
-          out.push({
+    function openApiSettings() {
+      playTone('tap');
+      const provId = AI_PROVIDERS[MASTER_API_CONFIG.provider] ? MASTER_API_CONFIG.provider : 'openai';
+      document.getElementById('select-ai-provider').value = provId;
+      populateModelSelect(provId, MASTER_API_CONFIG.model);
+      document.getElementById('input-ai-key').value = MASTER_API_CONFIG.apiKey || '';
+      document.getElementById('input-ai-key').type = 'password';
+      document.getElementById('btn-toggle-api-key').textContent = 'Show';
+      document.getElementById('input-proxy-url').value = MASTER_API_CONFIG.proxyUrl || '';
+      document.getElementById('api-modal-feedback').classList.add('hidden');
+      syncApiStatusUI();
+      openModal('modal-api-settings');
+    }
+
+    function populateModelSelect(providerId, preferredModel = '') {
+      const prov = AI_PROVIDERS[providerId] || AI_PROVIDERS.openai;
+      const sel = document.getElementById('select-ai-model');
+      const customInp = document.getElementById('input-custom-model');
+
+      sel.innerHTML = '';
+      prov.models.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = m;
+        sel.appendChild(opt);
+      });
+      const customOpt = document.createElement('option');
+      customOpt.value = '__custom__';
+      customOpt.textContent = 'Custom Model ID...';
+      sel.appendChild(customOpt);
+
+      if (preferredModel && prov.models.includes(preferredModel)) {
+        sel.value = preferredModel;
+        customInp.classList.add('hidden');
+        customInp.value = '';
+      } else if (preferredModel) {
+        sel.value = '__custom__';
+        customInp.classList.remove('hidden');
+        customInp.value = preferredModel;
+      } else {
+        sel.value = prov.models[0];
+        customInp.classList.add('hidden');
+        customInp.value = '';
+      }
+    }
+
+    function onProviderChanged() {
+      const provId = document.getElementById('select-ai-provider').value;
+      populateModelSelect(provId, '');
+      state.apiConnected = false;
+      syncApiStatusUI();
+    }
+
+    function onModelSelectionChanged() {
+      const selVal = document.getElementById('select-ai-model').value;
+      const customInp = document.getElementById('input-custom-model');
+      if (selVal === '__custom__') {
+        customInp.classList.remove('hidden');
+        customInp.focus();
+      } else {
+        customInp.classList.add('hidden');
+      }
+    }
+
+    function toggleApiKeyVisibility() {
+      const inp = document.getElementById('input-ai-key');
+      const btn = document.getElementById('btn-toggle-api-key');
+      if (inp.type === 'password') {
+        inp.type = 'text';
+        btn.textContent = 'Hide';
+      } else {
+        inp.type = 'password';
+        btn.textContent = 'Show';
+      }
+    }
+
+    function focusChangeApiKey() {
+      const inp = document.getElementById('input-ai-key');
+      inp.value = '';
+      inp.type = 'text';
+      document.getElementById('btn-toggle-api-key').textContent = 'Hide';
+      inp.focus();
+    }
+
+    function showApiModalFeedback(msg, kind = 'info') {
+      const box = document.getElementById('api-modal-feedback');
+      box.className = 'mt-3 px-3 py-2 rounded-xl text-xs leading-relaxed border block';
+      if (kind === 'ok') {
+        box.classList.add('bg-emerald-950/75', 'border-emerald-400/45', 'text-emerald-100');
+      } else if (kind === 'error') {
+        box.classList.add('bg-rose-950/75', 'border-rose-400/45', 'text-rose-100');
+      } else {
+        box.classList.add('bg-blue-950/75', 'border-blue-400/45', 'text-blue-100');
+      }
+      box.textContent = msg;
+    }
+
+    function readApiFormIntoConfig() {
+      const provider = document.getElementById('select-ai-provider').value;
+      const selModel = document.getElementById('select-ai-model').value;
+      const customModel = document.getElementById('input-custom-model').value.trim();
+      const model = selModel === '__custom__'
+        ? (customModel || AI_PROVIDERS[provider].models[0])
+        : selModel;
+      const apiKey = sanitizeApiKey(document.getElementById('input-ai-key').value);
+      const proxyUrl = sanitizeProxyUrl(document.getElementById('input-proxy-url').value);
+
+      MASTER_API_CONFIG.provider = provider;
+      MASTER_API_CONFIG.model = model;
+      MASTER_API_CONFIG.apiKey = apiKey;
+      MASTER_API_CONFIG.proxyUrl = proxyUrl;
+      return { provider, model, apiKey, proxyUrl };
+    }
+
+    function connectApiSettings() {
+      playTone('tap');
+      const cfg = readApiFormIntoConfig();
+      if (!cfg.apiKey) {
+        state.apiConnected = false;
+        syncApiStatusUI();
+        showApiModalFeedback('Please enter a valid API Key before connecting.', 'error');
+        return;
+      }
+      state.apiConnected = true;
+      saveApiSessionMeta();
+      syncApiStatusUI();
+      document.getElementById('api-banner').classList.add('hidden');
+      showApiModalFeedback(`${AI_PROVIDERS[cfg.provider].name} connected (${cfg.model}).`, 'ok');
+    }
+
+    function disconnectApiSettings(silent = false) {
+      if (!silent) playTone('tap');
+      MASTER_API_CONFIG.apiKey = '';
+      state.apiConnected = false;
+      try { sessionStorage.removeItem(KEYS.API_META); } catch (e) {}
+      const keyInp = document.getElementById('input-ai-key');
+      if (keyInp) keyInp.value = '';
+      syncApiStatusUI();
+      if (!silent) {
+        showApiModalFeedback('API disconnected and session key cleared.', 'info');
+      }
+    }
+
+    async function testApiConnection() {
+      playTone('tap');
+      const cfg = readApiFormIntoConfig();
+      if (!cfg.apiKey) {
+        showApiModalFeedback('Enter an API Key first to test connection.', 'error');
+        return;
+      }
+
+      const testBtn = document.getElementById('btn-test-api');
+      testBtn.disabled = true;
+      testBtn.textContent = 'Testing...';
+      showApiModalFeedback(`Testing ${AI_PROVIDERS[cfg.provider].name} (${cfg.model})...`, 'info');
+
+      try {
+        const reply = await executeProviderCompletion(
+          [{ role: 'user', text: 'Reply with OK only.' }],
+          null,
+          'Reply concisely with OK.',
+          null
+        );
+        if (!reply || !reply.trim()) {
+          throw new Error('Empty test response received.');
+        }
+        state.apiConnected = true;
+        saveApiSessionMeta();
+        syncApiStatusUI();
+        showApiModalFeedback(`Connection successful (${AI_PROVIDERS[cfg.provider].name} • ${cfg.model}).`, 'ok');
+      } catch (err) {
+        state.apiConnected = false;
+        syncApiStatusUI();
+        showApiModalFeedback(formatFriendlyApiError(err, cfg.provider), 'error');
+      } finally {
+        testBtn.disabled = false;
+        testBtn.textContent = 'Test Connection';
+      }
+    }
+
+    function formatFriendlyApiError(err, providerId) {
+      const provName = AI_PROVIDERS[providerId]?.name || providerId;
+      const msg = String(err?.message || 'Request failed.');
+      if (/failed to fetch|networkerror|load failed/i.test(msg)) {
+        return `Network/CORS error reaching ${provName}. If calling directly from browser fails due to CORS (common with Anthropic), set a Cloudflare Worker Proxy URL.`;
+      }
+      return `${provName} error: ${msg}`;
+    }
+
+    function buildProxyFetchTarget(targetUrl, providerId, apiKey) {
+      const proxyBase = sanitizeProxyUrl(MASTER_API_CONFIG.proxyUrl);
+      if (!proxyBase) {
+        return { url: targetUrl, extraHeaders: {} };
+      }
+      return {
+        url: `${proxyBase}/v1/proxy`,
+        extraHeaders: {
+          'X-Nexora-Target-Url': targetUrl,
+          'X-Nexora-Provider': providerId,
+          'X-Nexora-Api-Key': apiKey
+        }
+      };
+    }
+
+    function buildUserContentWithAttachment(msg, att) {
+      if (!att) return msg.text;
+      if (att.isImage && typeof att.data === 'string' && att.data.startsWith('data:image/')) {
+        return [
+          { type: 'text', text: msg.text },
+          { type: 'image_url', image_url: { url: att.data } }
+        ];
+      }
+      return `${msg.text}\n\n[Attached File: ${att.name}]\n${String(att.data || '').slice(0, 8000)}`;
+    }
+
+    // Adapter A: OpenAI-Compatible (OpenAI, DeepSeek, Groq, Mistral, OpenRouter, Perplexity, Together AI, Cerebras)
+    async function callOpenAIFormatAdapter(prov, model, apiKey, historySlice, att, systemPrompt, onChunk) {
+      const messages = [{ role: 'system', content: systemPrompt }];
+      historySlice.forEach((m, idx) => {
+        const isLastUser = idx === historySlice.length - 1 && m.role === 'user';
+        messages.push({
+          role: m.role === 'assistant' ? 'assistant' : 'user',
+          content: isLastUser ? buildUserContentWithAttachment(m, att) : m.text
+        });
+      });
+
+      const directUrl = `${prov.baseUrl}/chat/completions`;
+      const routed = buildProxyFetchTarget(directUrl, prov.id, apiKey);
+      const headers = {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${apiKey}`,
+        ...routed.extraHeaders
+      };
+      if (prov.id === 'openrouter') {
+        headers['HTTP-Referer'] = window.location.origin || 'https://nexora.local';
+        headers['X-Title'] = 'NEXORA AI';
+      }
+
+      const res = await fetch(routed.url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          model,
+          messages,
+          temperature: 0.7,
+          max_tokens: 1024,
+          stream: Boolean(onChunk)
+        })
+      });
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson?.error?.message || errJson?.message || `HTTP ${res.status}`);
+      }
+
+      const contentType = (res.headers.get('content-type') || '').toLowerCase();
+      if (!onChunk || !res.body || contentType.includes('application/json')) {
+        const data = await res.json();
+        const choice = data?.choices?.[0];
+        const content = choice?.message?.content;
+        if (typeof content === 'string') {
+          if (onChunk && content) onChunk(content);
+          return content.trim();
+        }
+        if (Array.isArray(content)) {
+          const joined = content.map(c => (typeof c?.text === 'string' ? c.text : '')).join('');
+          if (onChunk && joined) onChunk(joined);
+          return joined.trim();
+        }
+        return '';
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+      let full = '';
+
+      const parseSseLine = (line) => {
+        const trimmed = line.trim();
+        if (!trimmed.startsWith('data:')) return;
+        const payload = trimmed.slice(5).trim();
+        if (!payload || payload === '[DONE]') return;
+        try {
+          const parsed = JSON.parse(payload);
+          const d = parsed?.choices?.[0]?.delta?.content;
+          if (typeof d === 'string' && d) {
+            full += d;
+            onChunk(d);
+          } else if (Array.isArray(d)) {
+            const part = d.map(x => (typeof x?.text === 'string' ? x.text : '')).join('');
+            if (part) {
+              full += part;
+              onChunk(part);
+            }
+          }
+        } catch (e) {}
+      };
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() || '';
+        for (const l of lines) parseSseLine(l);
+      }
+      if (buffer.trim()) parseSseLine(buffer);
+      return full.trim();
+    }
+
+    // Adapter B: Google Gemini
+    async function callGeminiAdapter(prov, model, apiKey, historySlice, att, systemPrompt, onChunk) {
+      const contents = historySlice.map((m, idx) => {
+        const parts = [{ text: m.text }];
+        if (idx === historySlice.length - 1 && m.role === 'user' && att) {
+          if (att.isImage && typeof att.data === 'string' && att.data.includes(',')) {
+            parts.push({
+              inlineData: {
+                mimeType: att.mimeType,
+                data: att.data.split(',')[1]
+              }
+            });
+          } else {
+            parts[0].text += `\n\n[Attached File: ${att.name}]\n${String(att.data || '').slice(0, 8000)}`;
+          }
+        }
+        return { role: m.role === 'assistant' ? 'model' : 'user', parts };
+      });
+
+      const useStream = Boolean(onChunk);
+      const endpoint = useStream
+        ? `${prov.baseUrl}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`
+        : `${prov.baseUrl}/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      const routed = buildProxyFetchTarget(endpoint, prov.id, apiKey);
+      const res = await fetch(routed.url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...routed.extraHeaders
+        },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemPrompt }] },
+          contents,
+          generationConfig: { temperature: 0.7, maxOutputTokens: 1024 }
+        })
+      });
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson?.error?.message || `HTTP ${res.status}`);
+      }
+
+      const extractParts = (payload) => {
+        const parts = payload?.candidates?.[0]?.content?.parts;
+        if (!Array.isArray(parts)) return '';
+        return parts.map(p => (typeof p?.text === 'string' ? p.text : '')).join('');
+      };
+
+      const contentType = (res.headers.get('content-type') || '').toLowerCase();
+      if (!useStream || !res.body || contentType.includes('application/json')) {
+        const data = await res.json();
+        const text = extractParts(data);
+        if (onChunk && text) onChunk(text);
+        return text.trim();
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+      let full = '';
+
+      const handleLine = (line) => {
+        const t = line.trim();
+        if (!t.startsWith('data:')) return;
+        const payload = t.slice(5).trim();
+        if (!payload || payload === '[DONE]') return;
+        try {
+          const parsed = JSON.parse(payload);
+          const chunk = extractParts(parsed);
+          if (chunk) {
+            full += chunk;
+            onChunk(chunk);
+          }
+        } catch (e) {}
+      };
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() || '';
+        for (const l of lines) handleLine(l);
+      }
+      if (buffer.trim()) handleLine(buffer);
+      return full.trim();
+    }
+
+    // Adapter C: Anthropic Claude
+    async function callAnthropicAdapter(prov, model, apiKey, historySlice, att, systemPrompt, onChunk) {
+      const messages = historySlice.map((m, idx) => {
+        const isLastUser = idx === historySlice.length - 1 && m.role === 'user';
+        if (isLastUser && att && att.isImage && typeof att.data === 'string' && att.data.includes(',')) {
+          const base64Data = att.data.split(',')[1];
+          return {
             role: 'user',
             content: [
-              { type: 'text', text: m.text },
-              { type: 'image_url', image_url: { url: att.data } }
+              {
+                type: 'image',
+                source: {
+                  type: 'base64',
+                  media_type: att.mimeType || 'image/jpeg',
+                  data: base64Data
+                }
+              },
+              { type: 'text', text: m.text }
             ]
-          });
-        } else if (isLastUser && att && !att.isImage) {
-          out.push({
-            role: 'user',
-            content: `${m.text}\n\n[Attached File: ${att.name}]\n${String(att.data || '').slice(0, 8000)}`
-          });
-        } else {
-          out.push({
-            role: m.role === 'assistant' ? 'assistant' : 'user',
-            content: m.text
-          });
+          };
         }
+        const textVal = isLastUser && att && !att.isImage
+          ? `${m.text}\n\n[Attached File: ${att.name}]\n${String(att.data || '').slice(0, 8000)}`
+          : m.text;
+        return {
+          role: m.role === 'assistant' ? 'assistant' : 'user',
+          content: textVal
+        };
       });
-      return out;
+
+      const directUrl = `${prov.baseUrl}/messages`;
+      const routed = buildProxyFetchTarget(directUrl, prov.id, apiKey);
+      const res = await fetch(routed.url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          ...routed.extraHeaders
+        },
+        body: JSON.stringify({
+          model,
+          system: systemPrompt,
+          messages,
+          max_tokens: 1024,
+          stream: Boolean(onChunk)
+        })
+      });
+
+      if (!res.ok) {
+        const errJson = await res.json().catch(() => ({}));
+        throw new Error(errJson?.error?.message || `HTTP ${res.status}`);
+      }
+
+      const contentType = (res.headers.get('content-type') || '').toLowerCase();
+      if (!onChunk || !res.body || contentType.includes('application/json')) {
+        const data = await res.json();
+        const blocks = Array.isArray(data?.content) ? data.content : [];
+        const text = blocks.map(b => (b?.type === 'text' ? b.text : '')).join('');
+        if (onChunk && text) onChunk(text);
+        return text.trim();
+      }
+
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder('utf-8');
+      let buffer = '';
+      let full = '';
+
+      const handleLine = (line) => {
+        const t = line.trim();
+        if (!t.startsWith('data:')) return;
+        const payload = t.slice(5).trim();
+        if (!payload || payload === '[DONE]') return;
+        try {
+          const parsed = JSON.parse(payload);
+          if (parsed?.type === 'content_block_delta' && parsed?.delta?.type === 'text_delta' && parsed.delta.text) {
+            full += parsed.delta.text;
+            onChunk(parsed.delta.text);
+          }
+        } catch (e) {}
+      };
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split(/\r?\n/);
+        buffer = lines.pop() || '';
+        for (const l of lines) handleLine(l);
+      }
+      if (buffer.trim()) handleLine(buffer);
+      return full.trim();
     }
 
-    function extractOpenAIDelta(parsed) {
-      const c = parsed?.choices?.[0];
-      if (!c) return '';
-      if (typeof c.delta?.content === 'string') return c.delta.content;
-      if (Array.isArray(c.delta?.content)) {
-        return c.delta.content.map(item => (typeof item?.text === 'string' ? item.text : '')).join('');
+    async function executeProviderCompletion(historySlice, att, systemPrompt, onChunk) {
+      const apiKey = sanitizeApiKey(MASTER_API_CONFIG.apiKey);
+      if (!apiKey) {
+        throw new Error('No API key connected. Open API Settings to connect a provider.');
       }
-      if (typeof c.message?.content === 'string') return c.message.content;
-      return '';
+      const prov = getActiveProviderConfig();
+      const model = getActiveModelName();
+
+      if (prov.format === 'gemini') {
+        return callGeminiAdapter(prov, model, apiKey, historySlice, att, systemPrompt, onChunk);
+      }
+      if (prov.format === 'anthropic') {
+        return callAnthropicAdapter(prov, model, apiKey, historySlice, att, systemPrompt, onChunk);
+      }
+      return callOpenAIFormatAdapter(prov, model, apiKey, historySlice, att, systemPrompt, onChunk);
     }
 
     function showBanner(text, showRetry = false) {
@@ -1585,12 +2263,6 @@
       document.getElementById('attach-chip').classList.add('hidden');
     }
 
-    function extractCandidateText(payload) {
-      const parts = payload?.candidates?.[0]?.content?.parts;
-      if (!Array.isArray(parts)) return '';
-      return parts.map(p => (typeof p?.text === 'string' ? p.text : '')).join('');
-    }
-
     function appendStreamChunk(aiMsg, chunk) {
       if (!chunk) return;
       aiMsg.text += chunk;
@@ -1604,148 +2276,6 @@
       }
     }
 
-    async function streamFromGeminiModel(modelName, apiKey, requestBody, aiMsg) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelName)}:streamGenerateContent?alt=sse&key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(requestBody)
-      });
-
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        const rawErrMsg = errJson?.error?.message || `HTTP ${res.status}`;
-        const err = new Error(rawErrMsg);
-        err.status = res.status;
-        err.isModelFallbackCandidate = res.status === 404 || /not found|not supported|models\//i.test(rawErrMsg);
-        throw err;
-      }
-
-      const contentType = (res.headers.get('content-type') || '').toLowerCase();
-      if (!res.body || contentType.includes('application/json')) {
-        const jsonData = await res.json();
-        const fullText = extractCandidateText(jsonData);
-        if (fullText) appendStreamChunk(aiMsg, fullText);
-        return aiMsg.text.trim();
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder('utf-8');
-      let buffer = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split(/\r?\n/);
-        buffer = lines.pop() || '';
-
-        for (const rawLine of lines) {
-          const line = rawLine.trim();
-          if (!line.startsWith('data:')) continue;
-          const payload = line.slice(5).trim();
-          if (!payload || payload === '[DONE]') continue;
-          try {
-            const parsed = JSON.parse(payload);
-            const chunk = extractCandidateText(parsed);
-            if (chunk) appendStreamChunk(aiMsg, chunk);
-          } catch (e) {}
-        }
-      }
-
-      const tail = buffer.trim();
-      if (tail.startsWith('data:')) {
-        const payload = tail.slice(5).trim();
-        if (payload && payload !== '[DONE]') {
-          try {
-            const parsed = JSON.parse(payload);
-            const chunk = extractCandidateText(parsed);
-            if (chunk) appendStreamChunk(aiMsg, chunk);
-          } catch (e) {}
-        }
-      }
-
-      return aiMsg.text.trim();
-    }
-
-    async function streamFromOpenAICompatModel(provider, baseUrl, modelName, apiKey, messagesPayload, aiMsg) {
-      const headers = {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`
-      };
-      if (provider === 'openrouter') {
-        headers['HTTP-Referer'] = window.location.origin || 'https://nexora.local';
-        headers['X-Title'] = 'NEXORA AI';
-      }
-
-      const res = await fetch(`${baseUrl}/chat/completions`, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify({
-          model: modelName,
-          messages: messagesPayload,
-          temperature: 0.7,
-          max_tokens: 1024,
-          stream: true
-        })
-      });
-
-      if (!res.ok) {
-        const errJson = await res.json().catch(() => ({}));
-        const rawErrMsg = errJson?.error?.message || `HTTP ${res.status}`;
-        const err = new Error(rawErrMsg);
-        err.status = res.status;
-        err.isModelFallbackCandidate = res.status === 404 || /model.*not found|does not exist|invalid model/i.test(rawErrMsg);
-        throw err;
-      }
-
-      const contentType = (res.headers.get('content-type') || '').toLowerCase();
-      if (!res.body || contentType.includes('application/json')) {
-        const jsonData = await res.json();
-        const fullText = extractOpenAIDelta(jsonData);
-        if (fullText) appendStreamChunk(aiMsg, fullText);
-        return aiMsg.text.trim();
-      }
-
-      const reader = res.body.getReader();
-      const decoder = new TextDecoder('utf-8');
-      let buffer = '';
-
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split(/\r?\n/);
-        buffer = lines.pop() || '';
-
-        for (const rawLine of lines) {
-          const line = rawLine.trim();
-          if (!line.startsWith('data:')) continue;
-          const payload = line.slice(5).trim();
-          if (!payload || payload === '[DONE]') continue;
-          try {
-            const parsed = JSON.parse(payload);
-            const chunk = extractOpenAIDelta(parsed);
-            if (chunk) appendStreamChunk(aiMsg, chunk);
-          } catch (e) {}
-        }
-      }
-
-      const tail = buffer.trim();
-      if (tail.startsWith('data:')) {
-        const payload = tail.slice(5).trim();
-        if (payload && payload !== '[DONE]') {
-          try {
-            const parsed = JSON.parse(payload);
-            const chunk = extractOpenAIDelta(parsed);
-            if (chunk) appendStreamChunk(aiMsg, chunk);
-          } catch (e) {}
-        }
-      }
-
-      return aiMsg.text.trim();
-    }
-
     async function sendMessage() {
       if (state.isGenerating) return;
       const input = document.getElementById('msg-input');
@@ -1754,9 +2284,9 @@
 
       if (!rawText && !att) return;
 
-      const apiKey = getApiKey();
-      if (!apiKey) {
-        showBanner('AI service is currently offline.', false);
+      const apiKey = sanitizeApiKey(MASTER_API_CONFIG.apiKey);
+      if (!apiKey || !state.apiConnected) {
+        showBanner('API is not connected. Click the key icon in the top bar to connect an AI provider.', false);
         return;
       }
 
@@ -1799,74 +2329,17 @@
 
       const systemPrompt = 'You are NEXORA AI, a sleek futuristic AI Voice Assistant built by Prashant. Reply naturally in the same language the user uses (English, Hindi in Devanagari, or Hinglish). Keep replies helpful, concise, and natural when spoken aloud.';
       const historySlice = chat.messages.slice(0, -1).slice(-10);
-      const effectiveProvider = resolveEffectiveProvider(apiKey);
-      const candidateModels = getCandidateModels(effectiveProvider);
 
       try {
-        let finalText = '';
-        let lastErr = null;
-
-        if (effectiveProvider === 'gemini') {
-          const contents = historySlice.map((m, idx, arr) => {
-            const parts = [{ text: m.text }];
-            if (idx === arr.length - 1 && m.role === 'user' && att) {
-              if (att.isImage && typeof att.data === 'string' && att.data.includes(',')) {
-                parts.push({
-                  inlineData: {
-                    mimeType: att.mimeType,
-                    data: att.data.split(',')[1]
-                  }
-                });
-              } else {
-                parts[0].text += `\n\n[Attached File: ${att.name}]\n${String(att.data || '').slice(0, 8000)}`;
-              }
-            }
-            return { role: m.role === 'assistant' ? 'model' : 'user', parts };
-          });
-
-          const requestBody = {
-            systemInstruction: { parts: [{ text: systemPrompt }] },
-            contents,
-            generationConfig: { temperature: 0.7, maxOutputTokens: 1024 }
-          };
-
-          for (const modelName of candidateModels) {
-            aiMsg.text = '';
-            try {
-              finalText = await streamFromGeminiModel(modelName, apiKey, requestBody, aiMsg);
-              if (finalText) break;
-              lastErr = new Error(`Empty response from ${modelName}.`);
-            } catch (err) {
-              lastErr = err;
-              if (!err.isModelFallbackCandidate) throw err;
-            }
-          }
-        } else {
-          const baseUrl = getOpenAICompatBaseUrl(effectiveProvider);
-          const messagesPayload = buildOpenAIMessages(historySlice, att, systemPrompt);
-
-          for (const modelName of candidateModels) {
-            aiMsg.text = '';
-            try {
-              finalText = await streamFromOpenAICompatModel(
-                effectiveProvider,
-                baseUrl,
-                modelName,
-                apiKey,
-                messagesPayload,
-                aiMsg
-              );
-              if (finalText) break;
-              lastErr = new Error(`Empty response from ${modelName}.`);
-            } catch (err) {
-              lastErr = err;
-              if (!err.isModelFallbackCandidate) throw err;
-            }
-          }
-        }
+        const finalText = await executeProviderCompletion(
+          historySlice,
+          att,
+          systemPrompt,
+          (chunk) => appendStreamChunk(aiMsg, chunk)
+        );
 
         if (!finalText) {
-          throw lastErr || new Error('No response returned.');
+          throw new Error('Empty response returned by provider.');
         }
 
         aiMsg.text = finalText;
@@ -1880,7 +2353,7 @@
         persistChats();
         renderActiveConversation();
         setAIMode('idle');
-        showBanner('Could not get response right now. Please try again.', true);
+        showBanner(formatFriendlyApiError(err, MASTER_API_CONFIG.provider), true);
       } finally {
         state.isGenerating = false;
         if (state.aiMode === 'thinking') setAIMode('idle');
