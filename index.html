@@ -112,7 +112,7 @@
     }
 
     @keyframes msgAppear {
-      from { opacity: 0; transform: translateY(8px); }
+      from { opacity: 0; transform: translateY(6px); }
       to { opacity: 1; transform: translateY(0); }
     }
 
@@ -125,7 +125,7 @@
     }
 
     .msg-bubble-anim {
-      animation: msgAppear 0.25s ease-out forwards;
+      animation: msgAppear 0.18s ease-out forwards;
     }
 
     .underline-input:-webkit-autofill,
@@ -139,8 +139,8 @@
 </head>
 <body class="nexora-main-bg">
 
-  <!-- 1. STARTUP SPLASH SCREEN -->
-  <section id="screen-splash" class="locked-screen z-50 nexora-main-bg flex flex-col items-center justify-between py-8 px-6 transition-opacity duration-500" style="padding-top: max(2rem, env(safe-area-inset-top)); padding-bottom: max(2rem, env(safe-area-inset-bottom));">
+  <!-- 1. STARTUP SPLASH SCREEN (FAST 1.1s) -->
+  <section id="screen-splash" class="locked-screen z-50 nexora-main-bg flex flex-col items-center justify-between py-8 px-6 transition-opacity duration-300" style="padding-top: max(2rem, env(safe-area-inset-top)); padding-bottom: max(2rem, env(safe-area-inset-bottom));">
     <div class="w-full flex justify-end max-w-md shrink-0">
       <button type="button" onclick="finishSplash()" class="px-3.5 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-slate-300 tracking-wide transition cursor-pointer">
         Skip →
@@ -158,11 +158,11 @@
         NEXORA AI
       </h1>
       <p class="mt-2.5 text-sm sm:text-base text-slate-300/85 font-light tracking-wide">
-        Your intelligent voice companion.
+        Ultra-fast voice &amp; image companion.
       </p>
 
       <div class="mt-8 w-48 h-1 bg-slate-800/90 rounded-full overflow-hidden">
-        <div id="splash-bar" class="h-full w-0 bg-gradient-to-r from-cyan-400 via-blue-500 to-amber-400 transition-all duration-[2000ms] ease-out"></div>
+        <div id="splash-bar" class="h-full w-0 bg-gradient-to-r from-cyan-400 via-blue-500 to-amber-400 transition-all duration-[1000ms] ease-out"></div>
       </div>
     </div>
 
@@ -386,9 +386,9 @@
     </div>
 
     <!-- CENTERPIECE: HOLOGRAPHIC HUMANOID AI BUST & HEAD -->
-    <div id="hero-face-container" class="relative w-full max-w-3xl mx-auto flex flex-col items-center justify-center transition-all duration-300 shrink-0" style="height: 255px; touch-action: none;">
+    <div id="hero-face-container" class="relative w-full max-w-3xl mx-auto flex flex-col items-center justify-center transition-all duration-300 shrink-0" style="height: 245px; touch-action: none;">
       <div id="face-backglow" class="absolute w-56 h-56 rounded-full bg-blue-600/20 blur-3xl pointer-events-none transition-all duration-500"></div>
-      <canvas id="nexora-head-canvas" width="360" height="360" class="relative z-10 w-[250px] h-[250px] sm:w-[275px] sm:h-[275px] transition-all duration-300"></canvas>
+      <canvas id="nexora-head-canvas" width="360" height="360" class="relative z-10 w-[240px] h-[240px] sm:w-[265px] sm:h-[265px] transition-all duration-300"></canvas>
     </div>
 
     <!-- WELCOME HERO TEXT -->
@@ -396,7 +396,7 @@
       <div class="mb-1.5 flex items-center gap-2 flex-wrap">
         <span id="greeting-user-line" class="text-sm text-slate-400 font-normal">Hello, Guest!</span>
         <span id="ai-live-pill" class="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/10 border border-cyan-400/25 text-cyan-300">
-          Ready • Tap mic or type
+          Turbo Mode • Voice + Image AI
         </span>
       </div>
 
@@ -406,6 +406,10 @@
       </h2>
 
       <div class="flex gap-2 overflow-x-auto pb-1 no-scrollbar" style="touch-action: pan-x;">
+        <button type="button" onclick="triggerImagePrompt('Futuristic neon cyberpunk city at night, rain reflections, ultra detailed 8k')"
+          class="px-3 py-1.5 rounded-full bg-purple-500/20 hover:bg-purple-500/35 border border-purple-400/35 text-[11px] text-purple-100 whitespace-nowrap transition cursor-pointer shrink-0">
+          🎨 Generate Image
+        </button>
         <button type="button" onclick="triggerPrompt('Hello NEXORA! Who are you and how can you help me?')"
           class="px-3 py-1.5 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.09] text-[11px] text-slate-300 whitespace-nowrap transition cursor-pointer shrink-0">
           ✨ Introduce yourself
@@ -445,19 +449,28 @@
 
     <!-- FIXED BOTTOM INPUT DOCK -->
     <footer class="w-full max-w-3xl mx-auto px-4 pt-2 pb-3 z-20 shrink-0">
-      <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2">
         <input id="file-picker" type="file" class="hidden" accept=".txt,.md,.json,.csv,.js,.py,.html,image/*" onchange="onFilePicked(event)" />
 
         <button type="button" onclick="document.getElementById('file-picker').click()" title="Attach File or Image"
-          class="w-11 h-11 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] flex items-center justify-center text-slate-300 hover:text-white transition active:scale-95 shrink-0 cursor-pointer">
-          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          class="w-10 h-10 rounded-full bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.1] flex items-center justify-center text-slate-300 hover:text-white transition active:scale-95 shrink-0 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
             <line x1="12" y1="5" x2="12" y2="19"></line>
             <line x1="5" y1="12" x2="19" y2="12"></line>
           </svg>
         </button>
 
-        <div class="flex-1 h-11 rounded-full bg-white/[0.05] border border-white/[0.12] focus-within:border-blue-400/50 px-4 flex items-center gap-2 min-w-0 transition">
-          <input id="msg-input" type="text" placeholder="Message..." autocomplete="off"
+        <button type="button" onclick="quickToggleImageMode()" id="btn-img-mode" title="Generate Image Mode"
+          class="w-10 h-10 rounded-full bg-purple-500/15 hover:bg-purple-500/30 border border-purple-400/30 flex items-center justify-center text-purple-300 hover:text-purple-100 transition active:scale-95 shrink-0 cursor-pointer">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+            <circle cx="8.5" cy="8.5" r="1.5"></circle>
+            <polyline points="21 15 16 10 5 21"></polyline>
+          </svg>
+        </button>
+
+        <div class="flex-1 h-11 rounded-full bg-white/[0.05] border border-white/[0.12] focus-within:border-blue-400/50 px-3.5 flex items-center gap-2 min-w-0 transition">
+          <input id="msg-input" type="text" placeholder="Message or describe image..." autocomplete="off"
             onkeydown="if(event.key==='Enter' && !event.shiftKey){ event.preventDefault(); sendMessage(); }"
             class="flex-1 bg-transparent text-[16px] leading-normal text-white placeholder-slate-500 focus:outline-none min-w-0" />
 
@@ -559,18 +572,18 @@
             <label class="block font-medium text-slate-300 mb-1">Provider</label>
             <select id="select-provider" onchange="onProviderChanged()"
               class="w-full px-3 py-2.5 rounded-xl bg-slate-900 border border-white/15 text-[14px] text-white focus:outline-none focus:border-cyan-400/50">
-              <option value="auto">Auto-Detect (Recommended)</option>
-              <option value="openai">OpenAI (GPT)</option>
+              <option value="auto">Auto-Detect (Fastest)</option>
+              <option value="openai">OpenAI (GPT + DALL-E)</option>
               <option value="gemini">Google Gemini</option>
               <option value="anthropic">Anthropic Claude</option>
               <option value="openrouter">OpenRouter</option>
-              <option value="groq">Groq</option>
+              <option value="groq">Groq (Ultra Fast)</option>
               <option value="deepseek">DeepSeek</option>
               <option value="grok">xAI Grok</option>
               <option value="mistral">Mistral</option>
               <option value="perplexity">Perplexity</option>
               <option value="together">Together AI</option>
-              <option value="cerebras">Cerebras</option>
+              <option value="cerebras">Cerebras (Ultra Fast)</option>
             </select>
           </div>
 
@@ -607,7 +620,7 @@
           </div>
         </div>
 
-        <!-- Optional Custom Base URL (OpenAI-compatible / local / gateway) -->
+        <!-- Optional Custom Base URL -->
         <div>
           <label class="block font-medium text-slate-300 mb-1">Custom Base URL <span class="text-slate-500 font-normal">(Optional)</span></label>
           <input id="input-base-url" type="url" autocomplete="off"
@@ -623,7 +636,6 @@
             class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-white/15 text-[15px] leading-normal text-white placeholder-slate-500 focus:outline-none focus:border-cyan-400/50" />
         </div>
 
-        <!-- Save / Connect & Test Buttons -->
         <div class="pt-1 grid grid-cols-2 gap-2.5">
           <button id="btn-connect-api" type="button" onclick="connectApiSettings()"
             class="py-2.5 px-3 rounded-xl bg-cyan-500/25 hover:bg-cyan-500/35 border border-cyan-400/45 text-cyan-100 font-semibold text-xs tracking-wide transition cursor-pointer">
@@ -755,7 +767,7 @@
     })();
 
     // =========================================================================
-    // 1. MULTI-PROVIDER CONFIG & SESSION STATE
+    // 1. MULTI-PROVIDER CONFIG & SESSION STATE (TURBO FAST DEFAULTS)
     // =========================================================================
     const MASTER_API_CONFIG = {
       provider: 'auto',
@@ -782,36 +794,37 @@
       API_META: 'nexora_v2_api_meta'
     };
 
+    // Ordered fastest-first per provider
     const AI_PROVIDERS = {
       openai: {
         name: 'OpenAI',
         format: 'openai',
         baseUrl: 'https://api.openai.com/v1',
-        models: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini']
+        models: ['gpt-4o-mini', 'gpt-4.1-mini', 'gpt-4o']
       },
       gemini: {
         name: 'Google Gemini',
         format: 'gemini',
         baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
-        models: ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-1.5-flash']
+        models: ['gemini-2.0-flash', 'gemini-2.5-flash', 'gemini-1.5-flash']
       },
       anthropic: {
         name: 'Anthropic Claude',
         format: 'anthropic',
         baseUrl: 'https://api.anthropic.com/v1',
-        models: ['claude-sonnet-4-20250514', 'claude-3-5-haiku-20241022']
+        models: ['claude-3-5-haiku-20241022', 'claude-sonnet-4-20250514']
       },
       openrouter: {
         name: 'OpenRouter',
         format: 'openai',
         baseUrl: 'https://openrouter.ai/api/v1',
-        models: ['openrouter/free', 'openai/gpt-4o-mini', 'google/gemini-2.0-flash-001', 'anthropic/claude-3.5-sonnet']
+        models: ['openai/gpt-4o-mini', 'google/gemini-2.0-flash-001', 'openrouter/free']
       },
       groq: {
         name: 'Groq',
         format: 'openai',
         baseUrl: 'https://api.groq.com/openai/v1',
-        models: ['llama-3.3-70b-versatile', 'llama-3.1-8b-instant']
+        models: ['llama-3.1-8b-instant', 'llama-3.3-70b-versatile']
       },
       deepseek: {
         name: 'DeepSeek',
@@ -857,6 +870,7 @@
       activeChatId: null,
       aiMode: 'idle',
       isGenerating: false,
+      imageModeActive: false,
       lastPrompt: '',
       lastSpokenText: '',
       attachment: null,
@@ -876,6 +890,7 @@
     let isMicActive = false;
     let voices = [];
     let splashTimer = null;
+    let streamRafId = null;
 
     // =========================================================================
     // 2. 3D VOXEL-SCANNED HUMANOID AI HEAD RENDERER
@@ -1064,26 +1079,26 @@
         if (type === 'send') {
           osc.type = 'sine';
           osc.frequency.setValueAtTime(520, now);
-          osc.frequency.exponentialRampToValueAtTime(920, now + 0.11);
+          osc.frequency.exponentialRampToValueAtTime(920, now + 0.09);
+          gain.gain.setValueAtTime(0.06, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+          osc.start(now);
+          osc.stop(now + 0.11);
+        } else if (type === 'mic') {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          osc.frequency.exponentialRampToValueAtTime(840, now + 0.12);
           gain.gain.setValueAtTime(0.07, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
           osc.start(now);
           osc.stop(now + 0.13);
-        } else if (type === 'mic') {
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(440, now);
-          osc.frequency.exponentialRampToValueAtTime(840, now + 0.14);
-          gain.gain.setValueAtTime(0.08, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-          osc.start(now);
-          osc.stop(now + 0.16);
         } else {
           osc.type = 'sine';
           osc.frequency.setValueAtTime(640, now);
           gain.gain.setValueAtTime(0.04, now);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
           osc.start(now);
-          osc.stop(now + 0.06);
+          osc.stop(now + 0.05);
         }
       } catch (e) {}
     }
@@ -1102,12 +1117,12 @@
 
       const bar = document.getElementById('splash-bar');
       if (bar) {
-        setTimeout(() => { bar.style.width = '100%'; }, 60);
+        setTimeout(() => { bar.style.width = '100%'; }, 40);
       }
 
       splashTimer = setTimeout(() => {
         finishSplash();
-      }, 2200);
+      }, 1100);
     });
 
     function finishSplash() {
@@ -1123,7 +1138,7 @@
         splash.classList.add('hidden');
         document.getElementById('screen-app').classList.add('hidden');
         document.getElementById('screen-auth').classList.remove('hidden');
-      }, 420);
+      }, 280);
     }
 
     // =========================================================================
@@ -1367,13 +1382,13 @@
         if (pill) pill.textContent = 'Listening... Speak now';
         glow.className = 'absolute w-64 h-64 rounded-full bg-cyan-400/35 blur-3xl pointer-events-none transition-all duration-300';
       } else if (mode === 'thinking') {
-        if (pill) pill.textContent = 'Thinking...';
+        if (pill) pill.textContent = 'Processing fast...';
         glow.className = 'absolute w-64 h-64 rounded-full bg-amber-400/30 blur-3xl pointer-events-none transition-all duration-300';
       } else if (mode === 'speaking') {
         if (pill) pill.textContent = 'Speaking...';
         glow.className = 'absolute w-64 h-64 rounded-full bg-blue-500/35 blur-3xl pointer-events-none transition-all duration-300';
       } else {
-        if (pill) pill.textContent = 'Ready • Tap mic or type';
+        if (pill) pill.textContent = 'Turbo Mode • Voice + Image AI';
         glow.className = 'absolute w-56 h-56 rounded-full bg-blue-600/20 blur-3xl pointer-events-none transition-all duration-500';
       }
     }
@@ -1566,7 +1581,87 @@
     }
 
     // =========================================================================
-    // 8. MULTI-PROVIDER API ENGINE (OPENAI + ALL MODELS + AUTO-DETECT)
+    // 8. IMAGE GENERATION ENGINE (OPENAI + INSTANT FREE POLLINATIONS FALLBACK)
+    // =========================================================================
+    function isImageGenerationIntent(text) {
+      if (state.imageModeActive) return true;
+      const lower = String(text || '').toLowerCase();
+      return /(generate|create|make|draw|paint|banao|bna|banado|dikhao|chahiye)\s+(an?\s+)?(image|img|photo|picture|pic|art|wallpaper|logo|tasveer|drawing|sketch)/i.test(lower)
+        || /^\/img\s+/i.test(lower)
+        || /^\/image\s+/i.test(lower);
+    }
+
+    function extractImagePrompt(text) {
+      return String(text || '')
+        .replace(/^\/(img|image)\s+/i, '')
+        .replace(/(generate|create|make|draw|paint|banao|bna|banado)\s+(an?\s+)?(image|img|photo|picture|pic|art|wallpaper|logo|tasveer|drawing|sketch)\s*(of|ka|ki|ke)?\s*/i, '')
+        .trim() || String(text || '').trim();
+    }
+
+    function quickToggleImageMode() {
+      playTone('tap');
+      state.imageModeActive = !state.imageModeActive;
+      const btn = document.getElementById('btn-img-mode');
+      const inp = document.getElementById('msg-input');
+      if (state.imageModeActive) {
+        btn.className = 'w-10 h-10 rounded-full bg-purple-600 border border-purple-300 flex items-center justify-center text-white shadow-[0_0_16px_rgba(168,85,247,0.75)] transition active:scale-95 shrink-0 cursor-pointer';
+        inp.placeholder = 'Describe image to generate...';
+        inp.focus();
+      } else {
+        btn.className = 'w-10 h-10 rounded-full bg-purple-500/15 hover:bg-purple-500/30 border border-purple-400/30 flex items-center justify-center text-purple-300 hover:text-purple-100 transition active:scale-95 shrink-0 cursor-pointer';
+        inp.placeholder = 'Message or describe image...';
+      }
+    }
+
+    function triggerImagePrompt(promptText) {
+      state.imageModeActive = true;
+      document.getElementById('msg-input').value = promptText;
+      sendMessage();
+    }
+
+    async function generateAIImage(prompt) {
+      const cleanPrompt = extractImagePrompt(prompt);
+      const apiKey = sanitizeApiKey(MASTER_API_CONFIG.apiKey);
+
+      // 1. If OpenAI key is connected, try OpenAI gpt-image-1 / dall-e-3 first
+      if (apiKey && (state.resolvedProviderId === 'openai' || MASTER_API_CONFIG.provider === 'openai')) {
+        try {
+          const baseUrl = sanitizeProxyUrl(MASTER_API_CONFIG.baseUrl) || 'https://api.openai.com/v1';
+          const directUrl = `${baseUrl}/images/generations`;
+          const routed = buildProxyFetchTarget(directUrl, 'openai', apiKey);
+          const res = await fetch(routed.url, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiKey}`,
+              ...routed.extraHeaders
+            },
+            body: JSON.stringify({
+              model: 'dall-e-3',
+              prompt: cleanPrompt,
+              n: 1,
+              size: '1024x1024'
+            })
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const url = data?.data?.[0]?.url;
+            if (url) {
+              return { imageUrl: url, prompt: cleanPrompt, engine: 'OpenAI DALL-E 3' };
+            }
+          }
+        } catch (e) {}
+      }
+
+      // 2. Ultra-fast Free Fallback (Pollinations AI Flux — works with zero key!)
+      const seed = Math.floor(Math.random() * 1000000);
+      const encoded = encodeURIComponent(cleanPrompt);
+      const imageUrl = `https://image.pollinations.ai/prompt/${encoded}?width=1024&height=1024&nologo=true&enhance=true&seed=${seed}`;
+      return { imageUrl, prompt: cleanPrompt, engine: 'NEXORA Flux Engine' };
+    }
+
+    // =========================================================================
+    // 9. MULTI-PROVIDER API ENGINE (ULTRA-FAST ROUTING)
     // =========================================================================
     function sanitizeApiKey(raw) {
       return String(raw || '').replace(/[\s\u200B-\u200D\uFEFF"']/g, '').trim();
@@ -1603,24 +1698,12 @@
       if (selected && selected !== 'auto' && AI_PROVIDERS[selected]) {
         return [selected];
       }
+      // If already connected, hit ONLY the cached provider first for instant speed
+      if (state.apiConnected && AI_PROVIDERS[state.resolvedProviderId]) {
+        return [state.resolvedProviderId];
+      }
       const hint = prefixHintProviderId(apiKey);
-      const locked = state.apiConnected && AI_PROVIDERS[state.resolvedProviderId] ? state.resolvedProviderId : null;
-      const baseList = [
-        locked,
-        hint,
-        'openai',
-        'gemini',
-        'openrouter',
-        'groq',
-        'anthropic',
-        'deepseek',
-        'grok',
-        'mistral',
-        'perplexity',
-        'together',
-        'cerebras'
-      ];
-      return [...new Set(baseList.filter(id => id && AI_PROVIDERS[id]))];
+      return [...new Set([hint, 'openai', 'gemini', 'groq', 'openrouter', 'anthropic', 'deepseek'])];
     }
 
     function populateModelSuggestions(providerId) {
@@ -1629,7 +1712,7 @@
       if (!dl) return;
 
       const list = providerId === 'auto'
-        ? ['gpt-4o-mini', 'gpt-4o', 'gemini-2.5-flash', 'claude-sonnet-4-20250514', 'llama-3.3-70b-versatile', 'deepseek-chat', 'grok-3-mini']
+        ? ['gpt-4o-mini', 'gemini-2.0-flash', 'llama-3.1-8b-instant', 'claude-3-5-haiku-20241022', 'deepseek-chat', 'grok-3-mini']
         : (AI_PROVIDERS[providerId]?.models || []);
 
       dl.innerHTML = list.map(m => `<option value="${escapeHTML(m)}"></option>`).join('');
@@ -1823,6 +1906,7 @@
       if (apiKey !== MASTER_API_CONFIG.apiKey || provider !== MASTER_API_CONFIG.provider) {
         state.resolvedProviderId = provider !== 'auto' ? provider : prefixHintProviderId(apiKey);
         state.resolvedModelName = model || '';
+        state.apiConnected = false;
       }
 
       MASTER_API_CONFIG.provider = provider;
@@ -1850,9 +1934,9 @@
 
       try {
         const reply = await executeAutoProviderCompletion(
-          [{ role: 'user', text: 'Reply with OK only.' }],
+          [{ role: 'user', text: 'OK' }],
           null,
-          'Reply concisely with OK.',
+          'Reply OK.',
           null
         );
         if (!reply || !reply.trim()) {
@@ -1907,9 +1991,9 @@
 
       try {
         const reply = await executeAutoProviderCompletion(
-          [{ role: 'user', text: 'Reply with OK only.' }],
+          [{ role: 'user', text: 'OK' }],
           null,
-          'Reply concisely with OK.',
+          'Reply OK.',
           null
         );
         if (!reply || !reply.trim()) {
@@ -1961,7 +2045,7 @@
           { type: 'image_url', image_url: { url: att.data } }
         ];
       }
-      return `${msg.text}\n\n[Attached File: ${att.name}]\n${String(att.data || '').slice(0, 8000)}`;
+      return `${msg.text}\n\n[Attached File: ${att.name}]\n${String(att.data || '').slice(0, 6000)}`;
     }
 
     function getEffectiveBaseUrl(prov) {
@@ -1998,8 +2082,8 @@
         body: JSON.stringify({
           model,
           messages,
-          temperature: 0.7,
-          max_tokens: 1024,
+          temperature: 0.6,
+          max_tokens: 800,
           stream: Boolean(onChunk)
         })
       });
@@ -2020,11 +2104,6 @@
           if (onChunk && content) onChunk(content);
           return content.trim();
         }
-        if (Array.isArray(content)) {
-          const joined = content.map(c => (typeof c?.text === 'string' ? c.text : '')).join('');
-          if (onChunk && joined) onChunk(joined);
-          return joined.trim();
-        }
         return '';
       }
 
@@ -2044,12 +2123,6 @@
           if (typeof d === 'string' && d) {
             full += d;
             onChunk(d);
-          } else if (Array.isArray(d)) {
-            const part = d.map(x => (typeof x?.text === 'string' ? x.text : '')).join('');
-            if (part) {
-              full += part;
-              onChunk(part);
-            }
           }
         } catch (e) {}
       };
@@ -2078,7 +2151,7 @@
               }
             });
           } else {
-            parts[0].text += `\n\n[Attached File: ${att.name}]\n${String(att.data || '').slice(0, 8000)}`;
+            parts[0].text += `\n\n[Attached File: ${att.name}]\n${String(att.data || '').slice(0, 6000)}`;
           }
         }
         return { role: m.role === 'assistant' ? 'model' : 'user', parts };
@@ -2100,7 +2173,7 @@
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents,
-          generationConfig: { temperature: 0.7, maxOutputTokens: 1024 }
+          generationConfig: { temperature: 0.6, maxOutputTokens: 800 }
         })
       });
 
@@ -2177,7 +2250,7 @@
           };
         }
         const textVal = isLastUser && att && !att.isImage
-          ? `${m.text}\n\n[Attached File: ${att.name}]\n${String(att.data || '').slice(0, 8000)}`
+          ? `${m.text}\n\n[Attached File: ${att.name}]\n${String(att.data || '').slice(0, 6000)}`
           : m.text;
         return {
           role: m.role === 'assistant' ? 'assistant' : 'user',
@@ -2200,7 +2273,7 @@
           model,
           system: systemPrompt,
           messages,
-          max_tokens: 1024,
+          max_tokens: 800,
           stream: Boolean(onChunk)
         })
       });
@@ -2266,9 +2339,9 @@
         const prov = AI_PROVIDERS[provId];
         const modelsToTry = explicitModel
           ? [explicitModel]
-          : (state.resolvedModelName && state.resolvedProviderId === provId
-              ? [state.resolvedModelName, ...prov.models.filter(m => m !== state.resolvedModelName)]
-              : prov.models);
+          : (state.apiConnected && state.resolvedModelName && state.resolvedProviderId === provId
+              ? [state.resolvedModelName]
+              : prov.models.slice(0, 1));
 
         for (const model of modelsToTry) {
           let partialEmitted = false;
@@ -2299,12 +2372,7 @@
             }
           } catch (err) {
             lastError = err;
-            if (partialEmitted) {
-              throw err;
-            }
-            if (explicitModel && probeOrder.length === 1) {
-              throw err;
-            }
+            if (partialEmitted) throw err;
           }
         }
       }
@@ -2322,6 +2390,7 @@
     }
 
     function triggerPrompt(text) {
+      state.imageModeActive = false;
       document.getElementById('msg-input').value = text;
       sendMessage();
     }
@@ -2359,17 +2428,18 @@
       document.getElementById('attach-chip').classList.add('hidden');
     }
 
+    // Smooth 60fps requestAnimationFrame throttled streaming DOM update
     function appendStreamChunk(aiMsg, chunk) {
       if (!chunk) return;
       aiMsg.text += chunk;
-      const liveNode = document.getElementById('live-ai-stream');
-      const feed = document.getElementById('chat-feed');
-      if (liveNode) {
-        liveNode.innerHTML = formatText(aiMsg.text);
-      }
-      if (feed) {
-        feed.scrollTop = feed.scrollHeight;
-      }
+      if (streamRafId) return;
+      streamRafId = requestAnimationFrame(() => {
+        streamRafId = null;
+        const liveNode = document.getElementById('live-ai-stream');
+        const feed = document.getElementById('chat-feed');
+        if (liveNode) liveNode.innerHTML = formatText(aiMsg.text);
+        if (feed) feed.scrollTop = feed.scrollHeight;
+      });
     }
 
     async function sendMessage() {
@@ -2380,11 +2450,11 @@
 
       if (!rawText && !att) return;
 
-      const apiKey = sanitizeApiKey(MASTER_API_CONFIG.apiKey);
-      if (!apiKey) {
-        openApiSettings();
-        showApiModalFeedback('Paste your API Key (OpenAI, Gemini, Claude, etc.) to start chatting.', 'info');
-        return;
+      const wantsImage = isImageGenerationIntent(rawText) && !att;
+
+      // Reset image toggle UI after capturing intent
+      if (state.imageModeActive) {
+        quickToggleImageMode();
       }
 
       playTone('send');
@@ -2412,7 +2482,7 @@
 
       input.value = '';
       removeAttachment();
-      persistChats();
+      persistChatsAsync();
       renderActiveConversation();
       renderDrawerHistory();
 
@@ -2420,12 +2490,50 @@
       setAIMode('thinking');
       document.getElementById('api-banner').classList.add('hidden');
 
+      // --- IMAGE GENERATION BRANCH (Works even without API key!) ---
+      if (wantsImage) {
+        const aiImgMsg = { role: 'assistant', text: 'Generating your image...', isImageLoading: true };
+        chat.messages.push(aiImgMsg);
+        renderActiveConversation();
+
+        try {
+          const result = await generateAIImage(userPrompt);
+          aiImgMsg.isImageLoading = false;
+          aiImgMsg.imageUrl = result.imageUrl;
+          aiImgMsg.imagePrompt = result.prompt;
+          aiImgMsg.engine = result.engine;
+          aiImgMsg.text = `Generated with ${result.engine}`;
+          persistChatsAsync();
+          renderActiveConversation();
+          speakResponse('Your image is ready!');
+        } catch (err) {
+          chat.messages.pop();
+          persistChatsAsync();
+          renderActiveConversation();
+          showBanner('Could not generate image. Try again.', true);
+        } finally {
+          state.isGenerating = false;
+          setAIMode('idle');
+        }
+        return;
+      }
+
+      // --- TEXT AI BRANCH ---
+      const apiKey = sanitizeApiKey(MASTER_API_CONFIG.apiKey);
+      if (!apiKey) {
+        state.isGenerating = false;
+        setAIMode('idle');
+        openApiSettings();
+        showApiModalFeedback('Paste your API Key for chat, or tap the Image button (🖼️) to generate images for free!', 'info');
+        return;
+      }
+
       const aiMsg = { role: 'assistant', text: '', streaming: true };
       chat.messages.push(aiMsg);
       renderActiveConversation();
 
-      const systemPrompt = 'You are NEXORA AI, a sleek futuristic AI Voice Assistant built by Prashant. Reply naturally in the same language the user uses (English, Hindi in Devanagari, Nepali, or Hinglish). Keep replies helpful, concise, and natural when spoken aloud.';
-      const historySlice = chat.messages.slice(0, -1).slice(-10);
+      const systemPrompt = 'You are NEXORA AI, an ultra-fast futuristic AI Voice & Image Assistant built by Prashant. Reply naturally in the same language the user uses (English, Hindi, Nepali, or Hinglish). Be direct, crisp, and fast.';
+      const historySlice = chat.messages.slice(0, -1).filter(m => !m.imageUrl).slice(-6);
 
       try {
         const finalText = await executeAutoProviderCompletion(
@@ -2441,13 +2549,13 @@
 
         aiMsg.text = finalText;
         aiMsg.streaming = false;
-        persistChats();
+        persistChatsAsync();
         renderActiveConversation();
         speakResponse(aiMsg.text);
 
       } catch (err) {
         chat.messages.pop();
-        persistChats();
+        persistChatsAsync();
         renderActiveConversation();
         setAIMode('idle');
         showBanner(formatFriendlyApiError(err), true);
@@ -2458,7 +2566,7 @@
     }
 
     // =========================================================================
-    // 9. CHAT RENDERING & HISTORY MANAGEMENT
+    // 10. CHAT RENDERING (WITH IMAGE PREVIEW + DOWNLOAD) & HISTORY
     // =========================================================================
     function renderActiveConversation() {
       const chat = getActiveChat();
@@ -2472,18 +2580,18 @@
         titleEl.textContent = 'New Chat';
         welcomeBlock.classList.remove('hidden');
         feed.classList.add('hidden');
-        faceBox.style.height = '255px';
-        faceCanvas.style.width = '250px';
-        faceCanvas.style.height = '250px';
+        faceBox.style.height = '245px';
+        faceCanvas.style.width = '240px';
+        faceCanvas.style.height = '240px';
         return;
       }
 
       titleEl.textContent = chat.title || 'Conversation';
       welcomeBlock.classList.add('hidden');
       feed.classList.remove('hidden');
-      faceBox.style.height = '155px';
-      faceCanvas.style.width = '155px';
-      faceCanvas.style.height = '155px';
+      faceBox.style.height = '135px';
+      faceCanvas.style.width = '135px';
+      faceCanvas.style.height = '135px';
 
       feed.innerHTML = chat.messages.map((m, idx) => {
         if (m.role === 'user') {
@@ -2494,9 +2602,39 @@
                 <div class="whitespace-pre-wrap break-words leading-relaxed">${escapeHTML(m.text)}</div>
               </div>
             </div>`;
+        } else if (m.isImageLoading) {
+          return `
+            <div class="flex justify-start msg-bubble-anim">
+              <div class="max-w-[88%] px-4 py-3 rounded-2xl rounded-bl-xs bg-purple-950/40 border border-purple-400/30 text-[13px] text-purple-200 flex items-center gap-2.5">
+                <span class="w-3 h-3 rounded-full bg-purple-400 animate-ping"></span>
+                <span>Rendering image at high resolution...</span>
+              </div>
+            </div>`;
+        } else if (m.imageUrl) {
+          return `
+            <div class="flex justify-start msg-bubble-anim">
+              <div class="max-w-[90%] sm:max-w-[75%] p-2.5 rounded-2xl rounded-bl-xs bg-white/[0.06] border border-purple-400/30 text-slate-100">
+                <div class="flex items-center justify-between gap-3 mb-2 px-1">
+                  <span class="font-orbitron text-[10px] tracking-widest text-purple-300">NEXORA IMAGE</span>
+                  <span class="text-[10px] text-slate-400">${escapeHTML(m.engine || 'AI Art')}</span>
+                </div>
+                <div class="relative rounded-xl overflow-hidden bg-slate-900 min-h-[180px] flex items-center justify-center">
+                  <img src="${escapeHTML(m.imageUrl)}" alt="${escapeHTML(m.imagePrompt || 'Generated Image')}"
+                    class="w-full h-auto max-h-[360px] object-cover rounded-xl transition-opacity duration-300"
+                    loading="eager" />
+                </div>
+                <div class="mt-2 px-1 flex items-center justify-between gap-2">
+                  <span class="text-[11px] text-slate-300 truncate">${escapeHTML(m.imagePrompt || '')}</span>
+                  <a href="${escapeHTML(m.imageUrl)}" target="_blank" download="nexora-image.png"
+                    class="px-2.5 py-1 rounded-lg bg-purple-500/25 hover:bg-purple-500/40 border border-purple-400/35 text-purple-100 text-[11px] font-medium shrink-0">
+                    Open / Save
+                  </a>
+                </div>
+              </div>
+            </div>`;
         } else {
           const bodyHtml = m.streaming && !m.text
-            ? `<span class="text-xs text-cyan-300 animate-pulse">Synthesizing response...</span>`
+            ? `<span class="text-xs text-cyan-300 animate-pulse">⚡ Responding...</span>`
             : formatText(m.text);
           return `
             <div class="flex justify-start msg-bubble-anim">
@@ -2573,9 +2711,15 @@
       }
     }
 
-    function persistChats() {
-      localStorage.setItem(KEYS.CHATS, JSON.stringify(state.chats));
-      if (state.activeChatId) localStorage.setItem(KEYS.ACTIVE_CHAT, state.activeChatId);
+    let persistTimer = null;
+    function persistChatsAsync() {
+      if (persistTimer) clearTimeout(persistTimer);
+      persistTimer = setTimeout(() => {
+        try {
+          localStorage.setItem(KEYS.CHATS, JSON.stringify(state.chats));
+          if (state.activeChatId) localStorage.setItem(KEYS.ACTIVE_CHAT, state.activeChatId);
+        } catch (e) {}
+      }, 150);
     }
 
     function getActiveChat() {
@@ -2588,7 +2732,7 @@
       const c = createChatObj();
       state.chats.unshift(c);
       state.activeChatId = c.id;
-      persistChats();
+      persistChatsAsync();
       renderActiveConversation();
       renderDrawerHistory();
     }
@@ -2597,7 +2741,7 @@
       playTone('tap');
       stopSpeech();
       state.activeChatId = id;
-      persistChats();
+      persistChatsAsync();
       renderActiveConversation();
       renderDrawerHistory();
       toggleDrawer(false);
@@ -2609,7 +2753,7 @@
       if (state.activeChatId === id) {
         state.activeChatId = state.chats[0]?.id || null;
       }
-      persistChats();
+      persistChatsAsync();
       renderActiveConversation();
       renderDrawerHistory();
     }
@@ -2663,7 +2807,7 @@
     }
 
     // =========================================================================
-    // 10. SETTINGS & MODALS
+    // 11. SETTINGS & MODALS
     // =========================================================================
     function loadSavedSettings() {
       try {
